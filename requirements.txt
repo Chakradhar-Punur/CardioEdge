@@ -1,4 +1,4 @@
-numpy<2
+numpy
 pandas
 matplotlib~=3.10.8
 wfdb~=4.3.1
@@ -10,5 +10,4 @@ seaborn~=0.13.2
 streamlit~=1.57.0
 pymupdf
 pillow
-opencv-python~=4.6.0.66
-fitz
+opencv-python>=4.10
