@@ -1,9 +1,13 @@
+from pathlib import Path
+
 import pymupdf as fitz
 import cv2 as cv
 import numpy as np
 import matplotlib.pyplot as plt
 
-pdf_path = "/Users/Chakradhar/PycharmProjects/ECG_Project/watch_ecg.pdf"
+PROJECT_ROOT = Path(__file__).resolve().parent
+
+pdf_path = PROJECT_ROOT / "watch_ecg.pdf"
 
 doc = fitz.open(pdf_path)
 page = doc.load_page(0)

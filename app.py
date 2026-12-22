@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import streamlit as st
 import torch
 import numpy as np
@@ -7,6 +9,8 @@ import random
 from models.ecg_cnn import ECGCNN
 from models.compact_ecg_cnn import SmallECGCNN
 from utils.data_utils import load_data, to_tensor
+
+PROJECT_ROOT = Path(__file__).resolve().parent
 
 st.set_page_config(page_title="CardioEdge", layout="wide")
 device = torch.device("cpu")
@@ -33,11 +37,11 @@ body { background-color: #0b0b0b; color: white; }
 @st.cache_resource
 def load_models():
     full = ECGCNN().to(device)
-    full.load_state_dict(torch.load("/Users/Chakradhar/PycharmProjects/ECG_Project/Results/ecg_model_patient_split.pth", map_location=device))
+    full.load_state_dict(torch.load(PROJECT_ROOT / "Results/ecg_model_patient_split.pth", map_location=device))
     full.eval()
 
     small = SmallECGCNN().to(device)
-    small.load_state_dict(torch.load("/Users/Chakradhar/PycharmProjects/ECG_Project/Results/compact_patient_split.pth", map_location=device))
+    small.load_state_dict(torch.load(PROJECT_ROOT / "Results/compact_patient_split.pth", map_location=device))
     small.eval()
 
     return full, small

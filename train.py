@@ -1,3 +1,4 @@
+import argparse
 import json
 import torch
 import matplotlib.pyplot as plt
@@ -13,7 +14,29 @@ from utils.metrics import compute_metrics, get_confusion_matrix, plot_confusion_
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-X_train, X_val, X_test, y_train, y_val, y_test = load_data()
+OUTPUTS = {
+    "patient": {
+        "model": "Results/ecg_model_patient_split.pth",
+        "results": "Results/patient_split_results.json",
+        "confusion_matrix": "Results/baseline_confusion_matrix.png",
+        "title": "Patient-wise Split Confusion Matrix",
+    },
+    "random": {
+        "model": "Results/ecg_model.pth",
+        "results": "Results/baseline_results.json",
+        "confusion_matrix": "Results/random_split_confusion_matrix.png",
+        "title": "Random Split Confusion Matrix",
+    },
+}
+
+parser = argparse.ArgumentParser(description="Train the baseline ECG CNN")
+parser.add_argument("--split", choices=list(OUTPUTS), default="patient",
+                    help="patient: no patient overlap between sets (default); "
+                         "random: split individual heartbeats, which inflates scores")
+args = parser.parse_args()
+outputs = OUTPUTS[args.split]
+
+X_train, X_val, X_test, y_train, y_val, y_test = load_data(args.split)
 
 X_train, y_train = to_tensor(X_train, y_train)
 X_val, y_val = to_tensor(X_val, y_val)
@@ -50,7 +73,7 @@ for epoch in range(epochs):
     val_loss = validate(model, val_loader, criterion, device)
     print(f"Epoch: {epoch+1}, Train Loss:  {train_loss:.4f}, Val Loss: {val_loss:.4f}")
 
-torch.save(model.state_dict(), "Results/ecg_model_patient_split.pth")
+torch.save(model.state_dict(), outputs["model"])
 
 all_preds, all_labels = evaluate(model, test_loader, device)
 
@@ -64,7 +87,7 @@ results = {
     "f1 score": float(f1)
 }
 
-with open("Results/patient_split_results.json", "w") as f:
+with open(outputs["results"], "w") as f:
     json.dump(results, f, indent=4)
 
 cm = get_confusion_matrix(all_labels, all_preds)
@@ -73,8 +96,8 @@ plt.figure(figsize=(6, 5))
 sns.heatmap(cm, annot=True, fmt="d", cmap="Blues")
 plt.xlabel("Predicted")
 plt.ylabel("Actual")
-plt.title("Patient-wise Split Confusion Matrix")
-plt.savefig("Results/baseline_confusion_matrix.png")
+plt.title(outputs["title"])
+plt.savefig(outputs["confusion_matrix"])
 plt.close()
 
 plot_confusion_matrix(cm)

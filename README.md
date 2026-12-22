@@ -42,7 +42,7 @@ https://physionet.org/content/mitdb/1.0.0/
 | Model | Accuracy | Macro F1 |
 |---|---|---|
 | Baseline CNN (Random Split) | ~99% | Artificially Inflated |
-| Patient-wise CNN | 73% | 0.44 |
+| Patient-wise CNN | 69% | 0.43 |
 | Small CNN | 67% | 0.47 |
 | Quantized Small CNN | ~67% | ~0.46 |
 
@@ -53,7 +53,8 @@ https://physionet.org/content/mitdb/1.0.0/
 - Model compression: 0.94 MB → 0.07 MB
 - ~92% reduction in model size
 - Sub-millisecond inference latency
-- Improved robustness under wearable ECG noise conditions
+- Patient-wise CNN accuracy stays within ~1 point of clean under added Gaussian noise (noise level up to 0.3)
+- Small CNN is less robust: accuracy falls from 67% to 61% and macro F1 from 0.47 to 0.43 at noise level 0.3
 
 ---
 
@@ -107,6 +108,12 @@ Train the baseline ECG CNN model:
 python train.py
 ```
 
+(Optional) Train the random-split baseline, saved as `Results/ecg_model.pth`. The same patients appear in the training and test sets, so its accuracy is inflated (expect about 97%; the ~99% in the table came from an earlier run):
+
+```bash
+python train.py --split random
+```
+
 (Optional) Train the compact Small CNN model:
 
 ```bash
@@ -119,7 +126,7 @@ python train_smaller_ecg_cnn.py
 python robustness.py
 ```
 
-(Optional) Run dynamic INT8 quantization and optimization:
+(Optional) Run dynamic INT8 quantization and optimization. This needs all three models above (patient-wise, random-split and Small CNN):
 
 ```bash
 python optimize.py

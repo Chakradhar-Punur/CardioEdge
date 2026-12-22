@@ -1,16 +1,42 @@
+from pathlib import Path
+
 import numpy as np
 import torch
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-def load_data():
-    X = np.load("/Users/Chakradhar/PycharmProjects/ECG_Project/X.npy")
-    y = np.load("/Users/Chakradhar/PycharmProjects/ECG_Project/y.npy")
-    patient_ids = np.load("/Users/Chakradhar/PycharmProjects/ECG_Project/patient_ids.npy")
+
+def load_data(split="patient"):
+    """Load the heartbeats as 70/15/15 train/val/test sets.
+
+    "patient" keeps each patient in a single set. "random" splits individual
+    heartbeats, so the same patient appears in every set and scores are inflated.
+    """
+    if split not in ("patient", "random"):
+        raise ValueError(f"Unknown split: {split}")
+
+    X = np.load(PROJECT_ROOT / "X.npy")
+    y = np.load(PROJECT_ROOT / "y.npy")
+    patient_ids = np.load(PROJECT_ROOT / "patient_ids.npy")
 
     le = LabelEncoder()
     y = le.fit_transform(y)
+
+    if split == "random":
+        X_train, X_rest, y_train, y_rest = train_test_split(
+            X, y, test_size=0.3, random_state=42, stratify=y
+        )
+        X_val, X_test, y_val, y_test = train_test_split(
+            X_rest, y_rest, test_size=0.5, random_state=42, stratify=y_rest
+        )
+
+        print("Train samples:", len(X_train))
+        print("Val samples:", len(X_val))
+        print("Test samples:", len(X_test))
+
+        return X_train, X_val, X_test, y_train, y_val, y_test
 
     unique_patients = np.unique(patient_ids)
 
