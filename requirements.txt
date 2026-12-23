@@ -11,3 +11,4 @@ streamlit~=1.57.0
 pymupdf
 pillow
 opencv-python>=4.10
+starlette<1.4
