@@ -170,9 +170,6 @@ CardioEdge/
 ├── data/                           # Dataset storage
 ├── Results/                        # Saved models and evaluation outputs
 │
-├── watch_ecg.pdf                   # Apple Watch ECG export
-├── watch_ecg.csv                   # Converted ECG CSV signal
-├── watch_ecg.png                   # ECG waveform visualization
 ```
 
 ---
