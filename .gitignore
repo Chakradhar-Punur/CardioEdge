@@ -6,3 +6,6 @@ __pycache__/
 .DS_Store
 Results/*.pth
 *.npy
+watch_ecg.pdf
+watch_ecg.png
+watch_ecg.csv
