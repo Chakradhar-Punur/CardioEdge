@@ -14,6 +14,8 @@ The system also includes a real-time Streamlit dashboard supporting ECG visualiz
 
 - ECG heartbeat segmentation and preprocessing
 - Patient-wise train/validation/test splitting
+- Standard DS1/DS2 inter-patient split with no shared patients
+- Beat timing (R-R interval) features
 - 1D CNN and compact CNN architectures
 - Dynamic INT8 quantization for model compression
 - Robustness testing under noisy ECG conditions
@@ -39,6 +41,31 @@ https://physionet.org/content/mitdb/1.0.0/
 
 ## Model Performance
 
+### Standard inter-patient split (DS1/DS2)
+
+Models train on 18 recordings, validate on 4 and are tested on 21 (47,337 beats), with no patient in more than one set. Record 202 is left out of the usual DS2 test set because it comes from the same person as record 201, which is in training. The four paced recordings and the unknown (Q) class are also left out.
+
+| Model | Accuracy | Macro F1 | V recall | V precision | S recall | S precision |
+|---|---|---|---|---|---|---|
+| Small CNN | 89% | 0.47 | 72% | 81% | 8% | 8% |
+| **Small CNN + beat timing** | **90%** | **0.56** | **89%** | **80%** | **46%** | **40%** |
+| Full CNN | 78% | 0.40 | 85% | 49% | 10% | 3% |
+| Full CNN + beat timing | 93% | 0.53 | 86% | 85% | 20% | 37% |
+
+V = ventricular beats, S = supraventricular beats. About 89% of test beats are normal, so always predicting "normal" would also score 89% accuracy. Macro F1 and the per-class scores say more.
+
+Beat timing adds three values per beat: the time since the previous beat, and the gaps before and after the beat relative to the average of the 10 earlier gaps. Supraventricular beats look almost normal but come early, so a model that sees only one beat at a time misses most of them.
+
+Limitations:
+
+- Fusion (F) beats are still mostly missed (11% recall for the Small CNN with timing).
+- Each result is from one training run, so small differences may not be meaningful.
+- Timing uses the dataset's expert-checked beat positions. A live device would have to detect beats itself, and would answer one beat late.
+
+### Earlier results
+
+The baseline splits heartbeats at random, so the same patients appear in training and test. The other models split patients at random. All of them used different test sets and earlier training settings, and include paced and unknown (Q) beats, so they can't be compared directly with the table above.
+
 | Model | Accuracy | Macro F1 |
 |---|---|---|
 | Baseline CNN (Random Split) | ~99% | Artificially Inflated |
@@ -49,6 +76,8 @@ https://physionet.org/content/mitdb/1.0.0/
 ---
 
 ## Optimization Results
+
+Measured on the earlier models, without beat timing.
 
 - Model compression: 0.94 MB → 0.07 MB
 - ~92% reduction in model size
@@ -120,6 +149,14 @@ python train.py --split random
 python train_smaller_ecg_cnn.py
 ```
 
+Train and test on the standard DS1/DS2 split with beat timing. `beat_timing.py` saves the timing values to `timing.npy` and only needs to run once. Leave out `--timing` to train on the beat shape alone:
+
+```bash
+python beat_timing.py
+python train.py --split standard --timing
+python train_smaller_ecg_cnn.py --split standard --timing
+```
+
 (Optional) Run robustness testing:
 
 ```bash
@@ -155,6 +192,7 @@ CardioEdge/
 ├── train.py                        # Baseline and patient-wise CNN training
 ├── train_smaller_ecg_cnn.py        # Compact Small CNN training
 ├── preprocessing.py                # ECG preprocessing and heartbeat extraction
+├── beat_timing.py                  # Time between beats for each heartbeat
 ├── optimize.py                     # Dynamic INT8 quantization and optimization
 ├── robustness.py                   # Noise robustness testing
 ├── benchmark.py                    # Latency and model benchmarking
@@ -188,6 +226,7 @@ CardioEdge/
 
 ## Future Work
 
+- Beat detection, so timing works on raw ECG and in the dashboard
 - Real-time Apple Watch ECG streaming
 - Swift/Xcode native deployment
 - Quantization-aware training
